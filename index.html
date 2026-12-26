@@ -229,34 +229,42 @@
       dlgCopyPayload: document.getElementById("dlgCopyPayload")
     };
 
-    function loadViaJsonp(url) {
+    function loadViaJsonp(url, timeoutMs = 30000) {
       return new Promise((resolve, reject) => {
-        const cbName = "__bicchieriCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const cbName = "__bicchieriCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
         const script = document.createElement("script");
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error("Timeout caricamento JSONP"));
-        }, 15000);
+        let settled = false;
 
         function cleanup() {
           clearTimeout(timer);
-          delete window[cbName];
-          script.remove();
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
         }
 
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error("Timeout caricamento JSONP"));
+        }, timeoutMs);
+
         window[cbName] = (data) => {
+          if (settled) return;
+          settled = true;
           cleanup();
           resolve(data);
         };
 
         script.onerror = () => {
+          if (settled) return;
+          settled = true;
           cleanup();
-          reject(new Error("Errore script JSONP"));
+          reject(new Error("Errore caricamento script JSONP"));
         };
 
         const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}`;
-        document.body.appendChild(script);
+        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_=${Date.now()}`;
+        document.head.appendChild(script);
       });
     }
 
@@ -268,13 +276,8 @@
       }
       els.stats.textContent = "Caricamento da Google Sheets...";
       try {
-        let data;
-        try {
-          const res = await fetch(API_URL, { cache: "no-store" });
-          data = await res.json();
-        } catch (_) {
-          data = await loadViaJsonp(API_URL);
-        }
+        // Uso diretto di JSONP: Apps Script non supporta header CORS su redirect 302
+        const data = await loadViaJsonp(API_URL);
         if (!data || !data.ok) throw new Error((data && data.error) || "Risposta non valida");
         allItems = Array.isArray(data.items) ? data.items : [];
         populateFilters(allItems);
