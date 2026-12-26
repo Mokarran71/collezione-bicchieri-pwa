@@ -319,8 +319,7 @@
         <article class="card" data-idx="${idx}">
           <div class="thumb">
             ${item.foto_url
-              ? `<img src="${escapeAttr(item.foto_url)}" alt="${escapeAttr(item.marca || item.id)}" loading="lazy" />`
-              : "Senza foto"}
+            ? `<img src="${escapeAttr(item.foto_url)}" alt="${escapeAttr(item.marca || item.id)}" loading="lazy" referrerpolicy="no-referrer" />`
           </div>
           <div class="card-body">
             <span class="id-badge">ID ${escapeHtml(item.id || "-")}</span>
