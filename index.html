@@ -189,7 +189,7 @@
         <strong id="dlgTitle">Dettaglio</strong>
         <button id="dlgClose" class="secondary" type="button" style="min-height:36px; padding:6px 12px;">Chiudi</button>
       </div>
-      <img id="dlgImg" alt="" />
+      <img id="dlgImg" alt="" referrerpolicy="no-referrer" />
       <div id="dlgMeta" class="meta"></div>
       <div class="admin-box">
         <strong>Controllo rapido Admin</strong>
@@ -276,7 +276,6 @@
       }
       els.stats.textContent = "Caricamento da Google Sheets...";
       try {
-        // Uso diretto di JSONP: Apps Script non supporta header CORS su redirect 302
         const data = await loadViaJsonp(API_URL);
         if (!data || !data.ok) throw new Error((data && data.error) || "Risposta non valida");
         allItems = Array.isArray(data.items) ? data.items : [];
@@ -319,7 +318,8 @@
         <article class="card" data-idx="${idx}">
           <div class="thumb">
             ${item.foto_url
-            ? `<img src="${escapeAttr(item.foto_url)}" alt="${escapeAttr(item.marca || item.id)}" loading="lazy" referrerpolicy="no-referrer" />`
+              ? `<img src="${escapeAttr(item.foto_url)}" alt="${escapeAttr(item.marca || item.id)}" loading="lazy" referrerpolicy="no-referrer" />`
+              : "Senza foto"}
           </div>
           <div class="card-body">
             <span class="id-badge">ID ${escapeHtml(item.id || "-")}</span>
