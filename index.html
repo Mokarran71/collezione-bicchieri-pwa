@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collezione Bicchieri da Birra</title>
+  <meta name="theme-color" content="#2b2118" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --card: #ffffff;
+      --ink: #231b14;
+      --muted: #6b5e53;
+      --accent: #9c4a1a;
+      --border: #dfd6c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 16px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #2b2118;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .toolbar {
+      max-width: 1200px;
+      margin: 14px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto auto;
+      gap: 10px;
+    }
+    @media (max-width: 820px) {
+      .toolbar { grid-template-columns: 1fr 1fr; }
+    }
+    input, select, button {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+    button.secondary {
+      background: #e8e0d2;
+      color: var(--ink);
+    }
+    .stats {
+      max-width: 1200px;
+      margin: 0 auto 10px;
+      padding: 0 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .grid {
+      max-width: 1200px;
+      margin: 0 auto 40px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+    .thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #ece6dc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .id-badge {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+    .meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    dialog {
+      border: none;
+      border-radius: 16px;
+      max-width: 540px;
+      width: calc(100% - 24px);
+      padding: 0;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.55); }
+    .modal-content { padding: 18px; }
+    .modal-content img {
+      width: 100%;
+      max-height: 340px;
+      object-fit: contain;
+      background: #f3efe8;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .admin-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #faf7f2;
+      border: 1px dashed var(--border);
+      display: none;
+    }
+    .admin-on .admin-box { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍺 Collezione Bicchieri da Birra</h1>
+    <div style="display:flex; gap:8px;">
+      <button id="btnAdmin" class="secondary" type="button">Modalità Ospite</button>
+      <button id="btnReload" type="button">Aggiorna</button>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <input id="searchInput" type="search" placeholder="Cerca per marca, ID, produttore..." />
+    <select id="countryFilter"><option value="">Tutte le nazioni</option></select>
+    <select id="shapeFilter"><option value="">Tutte le forme</option></select>
+    <label style="display:flex; align-items:center; gap:6px; padding:0 6px;">
+      <input id="missingPhotoOnly" type="checkbox" style="min-height:auto; width:18px; height:18px;" />
+      Senza foto
+    </label>
+    <button id="btnReset" class="secondary" type="button">Reset</button>
+  </section>
+
+  <div id="stats" class="stats">Caricamento catalogo...</div>
+  <main id="grid" class="grid"></main>
+
+  <dialog id="detailDialog">
+    <div class="modal-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong id="dlgTitle">Dettaglio</strong>
+        <button id="dlgClose" class="secondary" type="button" style="min-height:36px; padding:6px 12px;">Chiudi</button>
+      </div>
+      <img id="dlgImg" alt="" />
+      <div id="dlgMeta" class="meta"></div>
+      <div class="admin-box">
+        <strong>Controllo rapido Admin</strong>
+        <p class="meta" style="margin:6px 0;">
+          Per salvare modifiche su <code>Foglio1</code> in produzione collega un endpoint <code>doPost</code> protetto lato server.
+        </p>
+        <input id="dlgPhotoUrl" type="url" placeholder="Nuovo FOTO_URL" style="width:100%; margin-bottom:8px;" />
+        <button id="dlgCopyPayload" type="button" class="secondary">Copia ID + URL per verifica</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Inserisci qui l'URL /exec della tua Web App Apps Script (doGet)
+    const API_URL = "";
+
+    let allItems = [];
+    let isAdmin = false;
+    let selectedItem = null;
+
+    const els = {
+      grid: document.getElementById("grid"),
+      stats: document.getElementById("stats"),
+      search: document.getElementById("searchInput"),
+      country: document.getElementById("countryFilter"),
+      shape: document.getElementById("shapeFilter"),
+      missingPhoto: document.getElementById("missingPhotoOnly"),
+      btnReset: document.getElementById("btnReset"),
+      btnReload: document.getElementById("btnReload"),
+      btnAdmin: document.getElementById("btnAdmin"),
+      dialog: document.getElementById("detailDialog"),
+      dlgTitle: document.getElementById("dlgTitle"),
+      dlgImg: document.getElementById("dlgImg"),
+      dlgMeta: document.getElementById("dlgMeta"),
+      dlgClose: document.getElementById("dlgClose"),
+      dlgPhotoUrl: document.getElementById("dlgPhotoUrl"),
+      dlgCopyPayload: document.getElementById("dlgCopyPayload")
+    };
+
+    async function loadData() {
+      if (!API_URL) {
+        els.stats.textContent = "Inserisci l'URL /exec di Apps Script nella costante API_URL dentro index.html.";
+        els.grid.innerHTML = "";
+        return;
+      }
+      els.stats.textContent = "Caricamento da Google Sheets...";
+      try {
+        const res = await fetch(API_URL, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Risposta non valida");
+        allItems = Array.isArray(data.items) ? data.items : [];
+        populateFilters(allItems);
+        render();
+      } catch (err) {
+        els.stats.textContent = "Errore nel caricamento: " + err.message;
+      }
+    }
+
+    function populateFilters(items) {
+      const countries = [...new Set(items.map(i => i.nazione).filter(Boolean))].sort();
+      const shapes = [...new Set(items.map(i => i.forma).filter(Boolean))].sort();
+
+      els.country.innerHTML = '<option value="">Tutte le nazioni</option>' +
+        countries.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+
+      els.shape.innerHTML = '<option value="">Tutte le forme</option>' +
+        shapes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    }
+
+    function render() {
+      const q = els.search.value.trim().toLowerCase();
+      const country = els.country.value;
+      const shape = els.shape.value;
+      const missingOnly = els.missingPhoto.checked;
+
+      const filtered = allItems.filter(item => {
+        if (missingOnly && item.foto_url) return false;
+        if (country && item.nazione !== country) return false;
+        if (shape && item.forma !== shape) return false;
+        if (!q) return true;
+        const hay = [item.id, item.marca, item.produttore, item.nazione, item.forma].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      els.stats.textContent = `Visualizzati ${filtered.length} su ${allItems.length} bicchieri`;
+
+      els.grid.innerHTML = filtered.map((item, idx) => `
+        <article class="card" data-idx="${idx}">
+          <div class="thumb">
+            ${item.foto_url
+              ? `<img src="${escapeAttr(item.foto_url)}" alt="${escapeAttr(item.marca || item.id)}" loading="lazy" />`
+              : "Senza foto"}
+          </div>
+          <div class="card-body">
+            <span class="id-badge">ID ${escapeHtml(item.id || "-")}</span>
+            <div class="title">${escapeHtml(item.marca || "Senza nome")}</div>
+            <div class="meta">${[item.forma, item.capacita, item.nazione].filter(Boolean).map(escapeHtml).join(" · ")}</div>
+          </div>
+        </article>
+      `).join("");
+
+      els.grid.querySelectorAll(".card").forEach(card => {
+        card.addEventListener("click", () => openDetail(filtered[Number(card.dataset.idx)]));
+      });
+    }
+
+    function openDetail(item) {
+      if (!item) return;
+      selectedItem = item;
+      els.dlgTitle.textContent = `ID ${item.id || "-"} — ${item.marca || "Senza nome"}`;
+      els.dlgImg.src = item.foto_url || "";
+      els.dlgImg.style.display = item.foto_url ? "block" : "none";
+      els.dlgMeta.innerHTML = [
+        item.produttore && `<strong>Produttore:</strong> ${escapeHtml(item.produttore)}`,
+        item.forma && `<strong>Forma:</strong> ${escapeHtml(item.forma)}`,
+        item.capacita && `<strong>Capacità:</strong> ${escapeHtml(item.capacita)}`,
+        item.nazione && `<strong>Nazione:</strong> ${escapeHtml(item.nazione)}`,
+        item.note && `<strong>Note:</strong> ${escapeHtml(item.note)}`
+      ].filter(Boolean).join("<br>");
+      els.dlgPhotoUrl.value = item.foto_url || "";
+      els.dialog.showModal();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    [els.search, els.country, els.shape, els.missingPhoto].forEach(el => el.addEventListener("input", render));
+    els.btnReset.addEventListener("click", () => {
+      els.search.value = "";
+      els.country.value = "";
+      els.shape.value = "";
+      els.missingPhoto.checked = false;
+      render();
+    });
+    els.btnReload.addEventListener("click", loadData);
+    els.dlgClose.addEventListener("click", () => els.dialog.close());
+    els.btnAdmin.addEventListener("click", () => {
+      isAdmin = !isAdmin;
+      document.body.classList.toggle("admin-on", isAdmin);
+      els.btnAdmin.textContent = isAdmin ? "Modalità Admin" : "Modalità Ospite";
+    });
+    els.dlgCopyPayload.addEventListener("click", () => {
+      if (!selectedItem) return;
+      const text = `ID ${selectedItem.id} | ${els.dlgPhotoUrl.value.trim()}`;
+      navigator.clipboard?.writeText(text);
+      els.dlgCopyPayload.textContent = "Copiato!";
+      setTimeout(() => (els.dlgCopyPayload.textContent = "Copia ID + URL per verifica"), 1500);
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
